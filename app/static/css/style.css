@@ -1,0 +1,86 @@
+/* ==========================
+   CAMPUSFLOW AI DESIGN SYSTEM
+========================== */
+
+:root {
+
+    --primary: #F97316;
+    --primary-dark: #EA580C;
+    --primary-light: #FFF7ED;
+
+    --white: #FFFFFF;
+
+    --text-dark: #1F2937;
+    --text-light: #6B7280;
+
+    --success: #22C55E;
+    --warning: #F59E0B;
+    --danger: #EF4444;
+
+    --shadow:
+        0px 10px 30px rgba(0,0,0,0.08);
+
+    --radius:16px;
+
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+
+    font-family:'Poppins',sans-serif;
+
+    background:var(--primary-light);
+
+    color:var(--text-dark);
+
+}
+
+a{
+
+    text-decoration:none;
+
+}
+
+section{
+
+    padding:90px 0;
+
+}
+
+.container{
+
+    max-width:1200px;
+
+}
+.section-title{
+
+    text-align:center;
+
+    margin-bottom:70px;
+
+}
+
+.section-title h2{
+
+    font-size:42px;
+
+    font-weight:700;
+
+    color:#1F2937;
+
+}
+
+.section-title p{
+
+    color:#6B7280;
+
+    margin-top:15px;
+
+    font-size:18px;
+
+}

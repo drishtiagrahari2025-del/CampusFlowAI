@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}
+Director Dashboard | CampusFlow AI
+{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <div class="mb-4">
+        <h2 class="fw-bold mb-1">
+            Director Dashboard
+        </h2>
+
+        <p class="text-muted mb-0">
+            Welcome, {{ current_user.name }}.
+            Review applications awaiting a final decision.
+        </p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="row g-4 mb-5">
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">
+                        Waiting for Final Decision
+                    </p>
+
+                    <h2 class="fw-bold text-warning mb-0">
+                        {{ pending_count }}
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">
+                        Approved by You
+                    </p>
+
+                    <h2 class="fw-bold text-success mb-0">
+                        {{ approved_count }}
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">
+                        Rejected by You
+                    </p>
+
+                    <h2 class="fw-bold text-danger mb-0">
+                        {{ rejected_count }}
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0">
+                Applications Waiting for Final Decision
+            </h5>
+        </div>
+
+        <div class="card-body p-0">
+
+            {% if applications %}
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle mb-0">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4">ID</th>
+                                <th>Student</th>
+                                <th>Title</th>
+                                <th>Type</th>
+                                <th>Submitted</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for application in applications %}
+
+                                <tr>
+                                    <td class="ps-4">
+                                        #{{ application.id }}
+                                    </td>
+
+                                    <td>
+                                        {{ application.student.name }}
+                                    </td>
+
+                                    <td class="fw-semibold">
+                                        {{ application.title }}
+                                    </td>
+
+                                    <td>
+                                        {{ application.application_type }}
+                                    </td>
+
+                                    <td>
+                                        {{ application.submitted_at.strftime(
+                                            "%d %b %Y"
+                                        ) }}
+                                    </td>
+
+                                    <td>
+                                        <a
+                                            href="{{ url_for(
+                                                'director.review_application',
+                                                application_id=application.id
+                                            ) }}"
+                                            class="btn btn-sm btn-warning">
+                                            Final Review
+                                        </a>
+                                    </td>
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                <div class="text-center py-5">
+                    <h5>
+                        No applications are waiting for a final decision
+                    </h5>
+
+                    <p class="text-muted mb-0">
+                        Applications forwarded by the Dean Academics
+                        will appear here.
+                    </p>
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

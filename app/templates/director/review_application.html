@@ -1,0 +1,678 @@
+{% extends "base.html" %}
+
+{% block title %}
+Final Decision | CampusFlow AI
+{% endblock %}
+
+{% block content %}
+
+<style>
+    .review-section {
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        margin-bottom: 22px;
+        overflow: hidden;
+        box-shadow: 0 5px 18px rgba(15, 23, 42, 0.06);
+    }
+
+    .review-section summary {
+        cursor: pointer;
+        list-style: none;
+        padding: 20px 24px;
+        font-size: 1.1rem;
+        font-weight: 700;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .review-section summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .review-section summary::after {
+        content: "▼";
+        font-size: 0.75rem;
+    }
+
+    .review-section[open] summary::after {
+        transform: rotate(180deg);
+    }
+
+    .review-section-body {
+        border-top: 1px solid #e5e7eb;
+        padding: 24px;
+    }
+
+    .verification-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+
+    .icon-success {
+        color: #166534;
+        background: #dcfce7;
+    }
+
+    .icon-warning {
+        color: #92400e;
+        background: #fef3c7;
+    }
+
+    .icon-danger {
+        color: #991b1b;
+        background: #fee2e2;
+    }
+
+    .document-box {
+        border: 1px solid #dfe3e8;
+        border-radius: 10px;
+        background: #f8fafc;
+        padding: 22px;
+        white-space: pre-wrap;
+        line-height: 1.7;
+    }
+
+    .ai-box {
+        max-height: 620px;
+        overflow-y: auto;
+    }
+
+    .sticky-sidebar {
+        position: sticky;
+        top: 24px;
+    }
+</style>
+
+<div class="container py-5">
+
+    <div class="d-flex flex-wrap justify-content-between
+                align-items-center gap-3 mb-4">
+
+        <div>
+            <h2 class="fw-bold mb-1">
+                Final Decision & Student Communication
+            </h2>
+
+            <p class="text-muted mb-0">
+                Application #{{ application.id }}
+                · {{ application.student.name }}
+            </p>
+        </div>
+
+        <a
+            href="{{ url_for('director.dashboard') }}"
+            class="btn btn-outline-dark">
+            ← Back to Dashboard
+        </a>
+
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="row g-4 align-items-start">
+
+        <!-- Main content -->
+        <div class="col-lg-8">
+
+            <details class="review-section" open>
+                <summary>
+                    <span>📄 Original Application</span>
+                    <span class="badge bg-success">Submitted</span>
+                </summary>
+
+                <div class="review-section-body">
+
+                    <div class="row g-4 mb-4">
+
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">
+                                Student
+                            </small>
+
+                            <div class="fw-semibold">
+                                {{ application.student.name }}
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">
+                                Application Type
+                            </small>
+
+                            <div class="fw-semibold">
+                                {{ application.application_type }}
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">
+                                Application Title
+                            </small>
+
+                            <div class="fw-semibold">
+                                {{ application.title }}
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">
+                                Submitted On
+                            </small>
+
+                            <div class="fw-semibold">
+                                {{ application.submitted_at.strftime(
+                                    "%d %B %Y, %I:%M %p"
+                                ) }}
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <h6 class="fw-bold">
+                        Student’s Written Application
+                    </h6>
+
+                    <div class="document-box mb-4">
+                        {{ application.description }}
+                    </div>
+
+                    {% if application.pdf_file %}
+                        <a
+                            href="{{ url_for(
+                                'director.view_pdf',
+                                application_id=application.id
+                            ) }}"
+                            target="_blank"
+                            class="btn btn-warning fw-semibold">
+                            Open Original Supporting PDF
+                        </a>
+                    {% else %}
+                        <div class="alert alert-light border mb-0">
+                            No supporting PDF was uploaded.
+                        </div>
+                    {% endif %}
+
+                </div>
+            </details>
+
+            <details class="review-section" open>
+                <summary>
+                    <span>🤖 AI Application Summary</span>
+
+                    {% if ai_completed %}
+                        <span class="badge bg-success">Generated</span>
+                    {% else %}
+                        <span class="badge bg-warning text-dark">Pending</span>
+                    {% endif %}
+                </summary>
+
+                <div class="review-section-body">
+
+                    <div class="d-flex flex-wrap justify-content-between
+                                align-items-center gap-3 mb-4">
+
+                        <p class="text-muted mb-0">
+                            Concise review of the application and supporting PDF.
+                        </p>
+
+                        <form
+                            method="POST"
+                            action="{{ url_for(
+                                'director.generate_summary',
+                                application_id=application.id
+                            ) }}">
+
+                            <input
+                                type="hidden"
+                                name="csrf_token"
+                                value="{{ csrf_token() }}"
+                            >
+
+                            <button
+                                type="submit"
+                                class="btn btn-warning fw-semibold">
+
+                                {% if application.ai_summary %}
+                                    Regenerate Summary
+                                {% else %}
+                                    Generate Summary
+                                {% endif %}
+
+                            </button>
+                        </form>
+
+                    </div>
+
+                    {% if application.ai_summary %}
+                        <div class="document-box ai-box">
+                            {{ application.ai_summary | safe }}
+                        </div>
+                    {% else %}
+                        <div class="alert alert-light border mb-0">
+                            No AI summary has been generated.
+                        </div>
+                    {% endif %}
+
+                </div>
+            </details>
+
+            {% set dean_review = namespace(item=None) %}
+
+            {% for review in application.reviews %}
+                {% if review.reviewer_role == "Dean Academics" %}
+                    {% set dean_review.item = review %}
+                {% endif %}
+            {% endfor %}
+
+            <details class="review-section" open>
+                <summary>
+                    <span>🧾 Dean Academics Handoff Summary</span>
+
+                    {% if dean_review.item and dean_review.item.ai_summary %}
+                        <span class="badge bg-success">Generated</span>
+                    {% else %}
+                        <span class="badge bg-warning text-dark">Pending</span>
+                    {% endif %}
+                </summary>
+
+                <div class="review-section-body">
+
+                    {% if dean_review.item %}
+
+                        <div class="d-flex flex-wrap justify-content-between
+                                    align-items-center gap-3 mb-4">
+
+                            <p class="text-muted mb-0">
+                                Concise summary of the Dean’s comment and attachment.
+                            </p>
+
+                            <form
+                                method="POST"
+                                action="{{ url_for(
+                                    'director.summarize_previous_review',
+                                    application_id=application.id
+                                ) }}">
+
+                            <input
+                                type="hidden"
+                                name="csrf_token"
+                                value="{{ csrf_token() }}"
+                            >
+
+                                <button
+                                    type="submit"
+                                    class="btn btn-warning fw-semibold">
+
+                                    {% if dean_review.item.ai_summary %}
+                                        Regenerate Handoff Summary
+                                    {% else %}
+                                        Generate Handoff Summary
+                                    {% endif %}
+
+                                </button>
+                            </form>
+
+                        </div>
+
+                        {% if dean_review.item.ai_summary %}
+                            <div class="document-box">
+                                {{ dean_review.item.ai_summary | safe }}
+                            </div>
+                        {% else %}
+                            <div class="alert alert-light border mb-0">
+                                No handoff summary has been generated.
+                            </div>
+                        {% endif %}
+
+                    {% else %}
+                        <div class="alert alert-warning mb-0">
+                            The Dean Academics review is unavailable.
+                        </div>
+                    {% endif %}
+
+                </div>
+            </details>
+
+            <details class="review-section">
+                <summary>
+                    <span>🕘 Complete Review History</span>
+                    <span class="badge bg-secondary">
+                        {{ application.reviews | length }} review(s)
+                    </span>
+                </summary>
+
+                <div class="review-section-body">
+
+                    {% for review in application.reviews %}
+                        <div class="border-start border-4
+                                    border-warning ps-3 mb-4">
+
+                            <div class="d-flex justify-content-between
+                                        flex-wrap gap-3 mb-2">
+
+                                <div>
+                                    <h6 class="fw-bold mb-1">
+                                        {{ review.reviewer_role }}
+                                    </h6>
+
+                                    <small class="text-muted">
+                                        Reviewed by {{ review.reviewer.name }}
+                                    </small>
+                                </div>
+
+                                <div class="text-end">
+                                    <span class="badge
+                                        {% if review.action == 'Rejected' %}
+                                            bg-danger
+                                        {% else %}
+                                            bg-success
+                                        {% endif %}">
+                                        {{ review.action }}
+                                    </span>
+
+                                    <div class="small text-muted mt-1">
+                                        {{ review.created_at.strftime(
+                                            "%d %b %Y, %I:%M %p"
+                                        ) }}
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <div class="document-box">
+                                {{ review.comment }}
+                            </div>
+
+                            {% if review.supporting_document %}
+                                <a
+                                    href="{{ url_for(
+                                        'director.view_review_document',
+                                        review_id=review.id
+                                    ) }}"
+                                    target="_blank"
+                                    class="btn btn-sm btn-outline-warning mt-3">
+                                    Open Review Document
+                                </a>
+                            {% endif %}
+
+                        </div>
+                    {% endfor %}
+
+                </div>
+            </details>
+
+            <details class="review-section" open>
+                <summary>
+                    <span>✍️ Final Decision & Communication</span>
+                    <span class="badge bg-warning text-dark">
+                        Action Required
+                    </span>
+                </summary>
+
+                <div class="review-section-body">
+
+                    <form
+                        method="POST"
+                        enctype="multipart/form-data">
+                        <input
+    type="hidden"
+    name="csrf_token"
+    value="{{ csrf_token() }}">
+
+                        <div class="mb-4">
+                            <label
+                                for="comment"
+                                class="form-label fw-semibold">
+                                Internal Final Review Comments
+                            </label>
+
+                            <textarea
+                                id="comment"
+                                name="comment"
+                                class="form-control"
+                                rows="5"
+                                placeholder="Record the final administrative decision and reasons..."
+                                required></textarea>
+
+                            <div class="form-text">
+                                Visible in the review history.
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label
+                                for="student_message"
+                                class="form-label fw-semibold">
+                                Message to Student
+                            </label>
+
+                            <textarea
+                                id="student_message"
+                                name="student_message"
+                                class="form-control"
+                                rows="6"
+                                placeholder="Example: Congratulations. Your scholarship application has been approved. Please visit the Accounts Office within seven working days with your ID card and bank details."
+                                required></textarea>
+
+                            <div class="form-text">
+                                This message will appear on the student’s
+                                application page and notification panel.
+                            </div>
+                        </div>
+
+                        <div class="row g-4 mb-4">
+
+                            <div class="col-md-6">
+                                <label
+                                    for="supporting_document"
+                                    class="form-label fw-semibold">
+                                    Internal Decision Document
+                                </label>
+
+                                <input
+                                    id="supporting_document"
+                                    name="supporting_document"
+                                    type="file"
+                                    class="form-control"
+                                    accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+
+                                <div class="form-text">
+                                    Optional internal file retained in review history.
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label
+                                    for="student_document"
+                                    class="form-label fw-semibold">
+                                    Official Document for Student
+                                </label>
+
+                                <input
+                                    id="student_document"
+                                    name="student_document"
+                                    type="file"
+                                    class="form-control"
+                                    accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+
+                                <div class="form-text">
+                                    Approval letter, scholarship instructions,
+                                    rejection order or another official file.
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div class="form-check mb-4">
+                            <input
+                                class="form-check-input"
+                                type="checkbox"
+                                value="yes"
+                                id="notify_student"
+                                name="notify_student"
+                                checked>
+
+                            <label
+                                class="form-check-label"
+                                for="notify_student">
+                                Send a dashboard notification to the student
+                            </label>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-3">
+
+                            <button
+                                type="submit"
+                                name="action"
+                                value="approve"
+                                class="btn btn-success px-4"
+                                onclick="return confirm(
+                                    'Approve this application and send the message to the student?'
+                                );">
+                                Approve & Send
+                            </button>
+
+                            <button
+                                type="submit"
+                                name="action"
+                                value="reject"
+                                class="btn btn-danger px-4"
+                                onclick="return confirm(
+                                    'Reject this application and send the message to the student?'
+                                );">
+                                Reject & Send
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+            </details>
+
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+
+            <div class="sticky-sidebar">
+
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-body p-4">
+
+                        <h5 class="fw-bold mb-4">
+                            Current Status
+                        </h5>
+
+                        <p class="text-muted mb-1">
+                            Status
+                        </p>
+
+                        <span class="badge bg-warning text-dark fs-6 mb-4">
+                            {{ application.status }}
+                        </span>
+
+                        <p class="text-muted mb-1">
+                            Current Stage
+                        </p>
+
+                        <p class="fw-semibold mb-4">
+                            {{ application.current_stage }}
+                        </p>
+
+                        <p class="text-muted mb-1">
+                            Verification Completion
+                        </p>
+
+                        <div class="progress mb-2" style="height: 10px;">
+                            <div
+                                class="progress-bar bg-success"
+                                style="width: {{ verification_percentage }}%;">
+                            </div>
+                        </div>
+
+                        <div class="small text-muted">
+                            {{ verification_percentage }}% complete
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+
+                        <h5 class="fw-bold mb-4">
+                            Workflow Progress
+                        </h5>
+
+                        {% set steps = [
+                            ("Student Submission", "Submitted"),
+                            ("Junior Assistant Review", "Verified"),
+                            ("Superintendent", "Reviewed"),
+                            ("Dean Academics", "Reviewed")
+                        ] %}
+
+                        {% for label, description in steps %}
+                            <div class="d-flex align-items-start mb-4">
+                                <div class="verification-icon icon-success me-3">
+                                    ✓
+                                </div>
+
+                                <div>
+                                    <div class="fw-semibold">
+                                        {{ label }}
+                                    </div>
+
+                                    <small class="text-muted">
+                                        {{ description }}
+                                    </small>
+                                </div>
+                            </div>
+                        {% endfor %}
+
+                        <div class="d-flex align-items-start">
+                            <div class="verification-icon icon-warning me-3">
+                                5
+                            </div>
+
+                            <div>
+                                <div class="fw-semibold">
+                                    Director
+                                </div>
+
+                                <small class="text-muted">
+                                    Final decision in progress
+                                </small>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

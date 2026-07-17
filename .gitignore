@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environment
+venv/
+.venv/
+
+# Secrets
+.env
+
+# VS Code
+.vscode/
+
+# Logs
+*.log
+
+# Local database backups
+*.sql
+*.db
+*.sqlite
+*.sqlite3
+
+# Private uploaded documents
+app/uploads/*
+app/static/uploads/profiles/*
+
+# Keep upload folders
+!app/uploads/.gitkeep
+!app/static/uploads/profiles/.gitkeep

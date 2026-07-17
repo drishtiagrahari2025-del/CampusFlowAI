@@ -1,0 +1,346 @@
+{% extends "base.html" %}
+
+{% block title %}
+Create Account | CampusFlow AI
+{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <div class="row justify-content-center">
+
+        <div class="col-xl-9 col-lg-10">
+
+            <div class="card border-0 shadow-lg">
+
+                <div class="card-body p-4 p-md-5">
+
+                    <div class="text-center mb-5">
+
+                        <h2 class="fw-bold">
+                            Create Your Account
+                        </h2>
+
+                        <p class="text-muted">
+                            Register for secure access to CampusFlow AI.
+                        </p>
+
+                    </div>
+
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+
+                                <div class="alert alert-{{ category }}">
+                                    {{ message }}
+                                </div>
+
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+
+                    <form
+                        method="POST"
+                        enctype="multipart/form-data">
+
+                        {{ form.hidden_tag() }}
+
+                        <h5 class="fw-bold mb-3">
+                            Basic Information
+                        </h5>
+
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+
+                                {{ form.name.label(class="form-label") }}
+
+                                {{ form.name(
+                                    class="form-control",
+                                    placeholder="Enter your full name"
+                                ) }}
+
+                                {% for error in form.name.errors %}
+                                    <small class="text-danger">
+                                        {{ error }}
+                                    </small>
+                                {% endfor %}
+
+                            </div>
+
+                            <div class="col-md-6">
+
+                                {{ form.email.label(class="form-label") }}
+
+                                {{ form.email(
+                                    class="form-control",
+                                    placeholder="Enter your email"
+                                ) }}
+
+                                {% for error in form.email.errors %}
+                                    <small class="text-danger">
+                                        {{ error }}
+                                    </small>
+                                {% endfor %}
+
+                            </div>
+
+                            <div class="col-md-6">
+
+                                {{ form.phone_number.label(class="form-label") }}
+
+                                {{ form.phone_number(
+                                    class="form-control",
+                                    placeholder="Enter your phone number"
+                                ) }}
+
+                            </div>
+
+                            <div class="col-md-6">
+
+                                {{ form.department.label(class="form-label") }}
+
+                                {{ form.department(
+                                    class="form-control",
+                                    placeholder="Example: Computer Science"
+                                ) }}
+
+                            </div>
+
+                            <div class="col-md-6">
+
+                                {{ form.role.label(class="form-label") }}
+
+                                {{ form.role(
+                                    class="form-select",
+                                    id="role"
+                                ) }}
+
+                            </div>
+
+                            <div class="col-md-6">
+
+                                {{ form.profile_photo.label(class="form-label") }}
+
+                                {{ form.profile_photo(
+                                    class="form-control"
+                                ) }}
+
+                                {% for error in form.profile_photo.errors %}
+                                    <small class="text-danger">
+                                        {{ error }}
+                                    </small>
+                                {% endfor %}
+
+                            </div>
+
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div id="student-fields">
+
+                            <h5 class="fw-bold mb-3">
+                                Student Information
+                            </h5>
+
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+
+                                    {{ form.roll_number.label(class="form-label") }}
+
+                                    {{ form.roll_number(
+                                        class="form-control",
+                                        placeholder="Enter roll number"
+                                    ) }}
+
+                                </div>
+
+                                <div class="col-md-6">
+
+                                    {{ form.registration_number.label(class="form-label") }}
+
+                                    {{ form.registration_number(
+                                        class="form-control",
+                                        placeholder="Enter registration number"
+                                    ) }}
+
+                                </div>
+
+                                <div class="col-md-6">
+
+                                    {{ form.program.label(class="form-label") }}
+
+                                    {{ form.program(
+                                        class="form-select"
+                                    ) }}
+
+                                </div>
+
+                                <div class="col-md-6">
+
+                                    {{ form.semester.label(class="form-label") }}
+
+                                    {{ form.semester(
+                                        class="form-control",
+                                        placeholder="Enter semester"
+                                    ) }}
+
+                                    {% for error in form.semester.errors %}
+                                        <small class="text-danger">
+                                            {{ error }}
+                                        </small>
+                                    {% endfor %}
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div id="staff-fields">
+
+                            <h5 class="fw-bold mb-3">
+                                Staff Information
+                            </h5>
+
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+
+                                    {{ form.employee_id.label(class="form-label") }}
+
+                                    {{ form.employee_id(
+                                        class="form-control",
+                                        placeholder="Enter employee ID"
+                                    ) }}
+
+                                </div>
+
+                                <div class="col-md-6">
+
+                                    {{ form.designation.label(class="form-label") }}
+
+                                    {{ form.designation(
+                                        class="form-control",
+                                        placeholder="Enter designation"
+                                    ) }}
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <hr class="my-4">
+
+                        <h5 class="fw-bold mb-3">
+                            Account Security
+                        </h5>
+
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+
+                                {{ form.password.label(class="form-label") }}
+
+                                {{ form.password(
+                                    class="form-control",
+                                    placeholder="Minimum 8 characters"
+                                ) }}
+
+                                {% for error in form.password.errors %}
+                                    <small class="text-danger">
+                                        {{ error }}
+                                    </small>
+                                {% endfor %}
+
+                            </div>
+
+                            <div class="col-md-6">
+
+                                {{ form.confirm_password.label(class="form-label") }}
+
+                                {{ form.confirm_password(
+                                    class="form-control",
+                                    placeholder="Re-enter your password"
+                                ) }}
+
+                                {% for error in form.confirm_password.errors %}
+                                    <small class="text-danger">
+                                        {{ error }}
+                                    </small>
+                                {% endfor %}
+
+                            </div>
+
+                        </div>
+
+                        <div class="mt-4">
+
+                            {{ form.submit(
+                                class="btn btn-warning w-100 py-2 fw-semibold"
+                            ) }}
+
+                        </div>
+
+                    </form>
+
+                    <p class="text-center mt-4 mb-0">
+
+                        Already have an account?
+
+                        <a
+                            href="{{ url_for('auth.login') }}"
+                            class="text-decoration-none fw-semibold">
+
+                            Login
+
+                        </a>
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+    const roleField = document.getElementById("role");
+    const studentFields = document.getElementById("student-fields");
+    const staffFields = document.getElementById("staff-fields");
+
+    function updateRoleFields() {
+
+        if (roleField.value === "student") {
+
+            studentFields.style.display = "block";
+            staffFields.style.display = "none";
+
+        } else {
+
+            studentFields.style.display = "none";
+            staffFields.style.display = "block";
+
+        }
+
+    }
+
+    roleField.addEventListener(
+        "change",
+        updateRoleFields
+    );
+
+    updateRoleFields();
+
+</script>
+
+{% endblock %}

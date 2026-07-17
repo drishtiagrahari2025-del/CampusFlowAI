@@ -1,0 +1,462 @@
+{% extends "base.html" %}
+
+{% block title %}
+Student Dashboard | CampusFlow AI
+{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+
+        <div>
+            <h2 class="fw-bold mb-1">
+                Welcome, {{ current_user.name }}
+            </h2>
+
+            <p class="text-muted mb-0">
+                Manage your profile and track your applications.
+            </p>
+        </div>
+
+        <a
+            href="{{ url_for('student.submit_application') }}"
+            class="btn btn-warning btn-lg fw-semibold">
+            + New Application
+        </a>
+
+    </div>
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Recent Notifications -->
+    {% if notifications %}
+        <div class="card border-0 shadow-sm mb-4">
+
+            <div class="card-header bg-white py-3
+                        d-flex justify-content-between align-items-center">
+
+                <h5 class="fw-bold mb-0">
+                    <i class="bi bi-bell me-2"></i>
+                    Recent Notifications
+                </h5>
+
+                {% if unread_count > 0 %}
+                    <span class="badge bg-danger">
+                        {{ unread_count }} unread
+                    </span>
+                {% endif %}
+
+            </div>
+
+            <div class="list-group list-group-flush">
+
+                {% for notification in notifications[:3] %}
+
+                    <a
+                        href="{% if notification.application_id %}
+                            {{ url_for(
+                                'student.application_details',
+                                application_id=notification.application_id
+                            ) }}
+                        {% else %}
+                            {{ url_for('student.dashboard') }}
+                        {% endif %}"
+                        class="list-group-item list-group-item-action py-3
+                               {% if not notification.is_read %}
+                                   bg-light
+                               {% endif %}">
+
+                        <div class="d-flex gap-3">
+
+                            <div>
+                                {% if notification.notification_type == "success" %}
+                                    <i class="bi bi-check-circle-fill
+                                              text-success fs-4"></i>
+                                {% elif notification.notification_type == "danger" %}
+                                    <i class="bi bi-x-circle-fill
+                                              text-danger fs-4"></i>
+                                {% else %}
+                                    <i class="bi bi-info-circle-fill
+                                              text-primary fs-4"></i>
+                                {% endif %}
+                            </div>
+
+                            <div>
+                                <div class="fw-semibold">
+                                    {{ notification.title }}
+                                </div>
+
+                                <div class="text-muted">
+                                    {{ notification.message | truncate(180) }}
+                                </div>
+
+                                <small class="text-muted">
+                                    {{ notification.created_at.strftime(
+                                        "%d %b %Y, %I:%M %p"
+                                    ) }}
+                                </small>
+                            </div>
+
+                        </div>
+
+                    </a>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+    {% endif %}
+
+    <!-- Student Profile -->
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-body p-4">
+
+            <div class="row align-items-center">
+
+                <div class="col-md-2 text-center mb-4 mb-md-0">
+
+                    {% if current_user.profile_photo %}
+
+                        <img
+                            src="{{ url_for(
+                                'static',
+                                filename='uploads/profiles/' + current_user.profile_photo
+                            ) }}"
+                            alt="Profile Photo"
+                            class="rounded-circle shadow-sm"
+                            style="
+                                width: 120px;
+                                height: 120px;
+                                object-fit: cover;
+                            ">
+
+                    {% else %}
+
+                        <div
+                            class="rounded-circle bg-warning d-flex align-items-center justify-content-center mx-auto shadow-sm"
+                            style="
+                                width: 120px;
+                                height: 120px;
+                                font-size: 42px;
+                                font-weight: bold;
+                            ">
+                            {{ current_user.name[0] | upper }}
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+                <div class="col-md-10">
+
+                    <h4 class="fw-bold mb-4">
+                        Student Profile
+                    </h4>
+
+                    <div class="row g-3">
+
+                        <div class="col-md-4">
+                            <small class="text-muted d-block">
+                                Full Name
+                            </small>
+
+                            <span class="fw-semibold">
+                                {{ current_user.name }}
+                            </span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <small class="text-muted d-block">
+                                Email
+                            </small>
+
+                            <span class="fw-semibold">
+                                {{ current_user.email }}
+                            </span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <small class="text-muted d-block">
+                                Phone Number
+                            </small>
+
+                            <span class="fw-semibold">
+                                {{ current_user.phone_number or "Not provided" }}
+                            </span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <small class="text-muted d-block">
+                                Department
+                            </small>
+
+                            <span class="fw-semibold">
+                                {{ current_user.department or "Not provided" }}
+                            </span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <small class="text-muted d-block">
+                                Roll Number
+                            </small>
+
+                            <span class="fw-semibold">
+                                {{ current_user.roll_number or "Not provided" }}
+                            </span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <small class="text-muted d-block">
+                                Registration Number
+                            </small>
+
+                            <span class="fw-semibold">
+                                {{ current_user.registration_number or "Not provided" }}
+                            </span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <small class="text-muted d-block">
+                                Program
+                            </small>
+
+                            <span class="fw-semibold">
+                                {{ current_user.program or "Not provided" }}
+                            </span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <small class="text-muted d-block">
+                                Semester
+                            </small>
+
+                            <span class="fw-semibold">
+                                {{ current_user.semester or "Not provided" }}
+                            </span>
+                        </div>
+
+                        <div class="col-md-4">
+                            <small class="text-muted d-block">
+                                Account Role
+                            </small>
+
+                            <span class="fw-semibold">
+                                Student
+                            </span>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Statistics -->
+    <div class="row g-4 mb-4">
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">
+                        Total Applications
+                    </p>
+
+                    <h2 class="fw-bold mb-0">
+                        {{ total_applications }}
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">
+                        Pending
+                    </p>
+
+                    <h2 class="fw-bold text-warning mb-0">
+                        {{ pending_count }}
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">
+                        Approved
+                    </p>
+
+                    <h2 class="fw-bold text-success mb-0">
+                        {{ approved_count }}
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">
+                        Rejected
+                    </p>
+
+                    <h2 class="fw-bold text-danger mb-0">
+                        {{ rejected_count }}
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Applications Table -->
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-white py-3">
+            <h4 class="fw-bold mb-0">
+                My Applications
+            </h4>
+        </div>
+
+        <div class="card-body p-0">
+
+            {% if applications %}
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle mb-0">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4">Title</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th>Current Stage</th>
+                                <th>Submitted</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for application in applications %}
+
+                                <tr>
+
+                                    <td class="ps-4 fw-semibold">
+                                        {{ application.title }}
+                                    </td>
+
+                                    <td>
+                                        {{ application.application_type }}
+                                    </td>
+
+                                    <td>
+
+                                        {% if application.status == "Approved" %}
+
+                                            <span class="badge bg-success">
+                                                Approved
+                                            </span>
+
+                                        {% elif application.status == "Rejected" %}
+
+                                            <span class="badge bg-danger">
+                                                Rejected
+                                            </span>
+
+                                        {% else %}
+
+                                            <span class="badge bg-warning text-dark">
+                                                Pending
+                                            </span>
+
+                                        {% endif %}
+
+                                    </td>
+
+                                    <td>
+                                        {{ application.current_stage }}
+                                    </td>
+
+                                    <td>
+                                        {{ application.submitted_at.strftime("%d %b %Y") }}
+                                    </td>
+
+                                    <td>
+                                        {% if application.status in ["Approved", "Rejected"] %}
+                                            <span class="badge bg-info text-dark me-2">
+                                                Decision Available
+                                            </span>
+                                        {% endif %}
+
+                                        <a
+                                            href="{{ url_for(
+                                                'student.application_details',
+                                                application_id=application.id
+                                            ) }}"
+                                            class="btn btn-sm btn-outline-dark">
+                                            View
+                                        </a>
+                                    </td>
+
+                                </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                <div class="text-center py-5">
+
+                    <h5 class="fw-bold">
+                        No applications submitted yet
+                    </h5>
+
+                    <p class="text-muted">
+                        Submit your first application to begin the approval process.
+                    </p>
+
+                    <a
+                        href="{{ url_for('student.submit_application') }}"
+                        class="btn btn-warning fw-semibold">
+                        Submit Application
+                    </a>
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

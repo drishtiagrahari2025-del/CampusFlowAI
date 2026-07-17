@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+
+{% block title %}
+Application Details | CampusFlow AI
+{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <div class="d-flex flex-wrap justify-content-between
+                align-items-center gap-3 mb-4">
+
+        <div>
+            <h2 class="fw-bold mb-1">
+                {{ application.title }}
+            </h2>
+
+            <p class="text-muted mb-0">
+                Application ID: {{ application.id }}
+            </p>
+        </div>
+
+        <a
+            href="{{ url_for('student.dashboard') }}"
+            class="btn btn-outline-dark">
+            Back to Dashboard
+        </a>
+
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="row g-4">
+
+        <div class="col-lg-8">
+
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-3">
+                        Original Application
+                    </h5>
+
+                    <p>
+                        <strong>Type:</strong>
+                        {{ application.application_type }}
+                    </p>
+
+                    <p>
+                        <strong>Submitted:</strong>
+                        {{ application.submitted_at.strftime(
+                            "%d %B %Y, %I:%M %p"
+                        ) }}
+                    </p>
+
+                    <hr>
+
+                    <h6 class="fw-bold">
+                        Description
+                    </h6>
+
+                    <p style="white-space: pre-line;">
+                        {{ application.description }}
+                    </p>
+
+                    {% if application.pdf_file %}
+                        <a
+                            href="{{ url_for(
+                                'student.view_pdf',
+                                application_id=application.id
+                            ) }}"
+                            target="_blank"
+                            class="btn btn-outline-warning">
+                            Open Supporting PDF
+                        </a>
+                    {% endif %}
+
+                </div>
+            </div>
+
+
+            {% set rejection_review = namespace(item=None) %}
+            {% for review in application.reviews %}
+                {% if review.action == "Rejected" %}
+                    {% set rejection_review.item = review %}
+                {% endif %}
+            {% endfor %}
+
+            {% if application.status == "Rejected" and rejection_review.item %}
+                <div class="card border-0 shadow-sm mb-4 border-start border-danger border-4">
+                    <div class="card-body p-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                            <div>
+                                <h4 class="fw-bold mb-1">Application Rejected</h4>
+                                <p class="text-muted mb-0">
+                                    Decision by {{ rejection_review.item.reviewer_role }}
+                                </p>
+                            </div>
+                            <span class="badge bg-danger fs-6">Rejected</span>
+                        </div>
+
+                        <h6 class="fw-bold">Message from {{ rejection_review.item.reviewer_role }}</h6>
+                        <div class="border rounded bg-light p-4"
+                             style="white-space: pre-wrap; line-height: 1.7;">
+                            {{ rejection_review.item.student_message
+                               or rejection_review.item.comment }}
+                        </div>
+
+                        <div class="small text-muted mt-3">
+                            Rejected on
+                            {{ rejection_review.item.created_at.strftime(
+                                "%d %B %Y, %I:%M %p"
+                            ) }}
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if final_review %}
+
+                <div class="card border-0 shadow-sm mb-4
+                            {% if application.status == 'Approved' %}
+                                border-start border-success border-4
+                            {% else %}
+                                border-start border-danger border-4
+                            {% endif %}">
+
+                    <div class="card-body p-4">
+
+                        <div class="d-flex flex-wrap justify-content-between
+                                    align-items-center gap-3 mb-4">
+
+                            <div>
+                                <h4 class="fw-bold mb-1">
+                                    Director’s Final Decision
+                                </h4>
+
+                                <p class="text-muted mb-0">
+                                    Official communication regarding your application.
+                                </p>
+                            </div>
+
+                            {% if application.status == "Approved" %}
+                                <span class="badge bg-success fs-6">
+                                    Approved
+                                </span>
+                            {% else %}
+                                <span class="badge bg-danger fs-6">
+                                    Rejected
+                                </span>
+                            {% endif %}
+
+                        </div>
+
+                        <h6 class="fw-bold">
+                            Message from the Director
+                        </h6>
+
+                        <div
+                            class="border rounded bg-light p-4 mb-4"
+                            style="white-space: pre-wrap; line-height: 1.7;">
+                            {{ final_review.student_message
+                               or "No additional message was provided." }}
+                        </div>
+
+                        {% if final_review.student_document %}
+                            <a
+                                href="{{ url_for(
+                                    'student.download_decision_document',
+                                    application_id=application.id
+                                ) }}"
+                                class="btn btn-warning fw-semibold">
+                                <i class="bi bi-download me-2"></i>
+                                Download Official Document
+                            </a>
+                        {% endif %}
+
+                        <div class="small text-muted mt-3">
+                            Decision recorded:
+                            {{ (
+                                final_review.decision_at
+                                or final_review.created_at
+                            ).strftime("%d %B %Y, %I:%M %p") }}
+                        </div>
+
+                    </div>
+                </div>
+
+            {% endif %}
+
+        </div>
+
+        <div class="col-lg-4">
+
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-4">
+                        Application Status
+                    </h5>
+
+                    {% if application.status == "Approved" %}
+                        <span class="badge bg-success fs-6 mb-4">
+                            Approved
+                        </span>
+                    {% elif application.status == "Rejected" %}
+                        <span class="badge bg-danger fs-6 mb-4">
+                            Rejected
+                        </span>
+                    {% else %}
+                        <span class="badge bg-warning text-dark fs-6 mb-4">
+                            Pending
+                        </span>
+                    {% endif %}
+
+                    <p class="mb-1">
+                        <strong>Current Stage</strong>
+                    </p>
+
+                    <p class="text-muted mb-0">
+                        {{ application.current_stage }}
+                    </p>
+
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-4">
+                        Workflow Progress
+                    </h5>
+
+                    {% set stage_order = {
+                        "Junior Assistant": 2,
+                        "Superintendent": 3,
+                        "Dean Academics": 4,
+                        "Director": 5,
+                        "Completed": 6
+                    } %}
+
+                    {% set current_step = stage_order.get(
+                        application.current_stage,
+                        1
+                    ) %}
+
+                    {% set workflow_steps = [
+                        (1, "Student Submission"),
+                        (2, "Junior Assistant"),
+                        (3, "Superintendent"),
+                        (4, "Dean Academics"),
+                        (5, "Director")
+                    ] %}
+
+                    {% for step_number, step_name in workflow_steps %}
+
+                        <div class="d-flex align-items-center mb-4">
+
+                            {% if current_step > step_number %}
+                                <div
+                                    class="rounded-circle bg-success-subtle
+                                           text-success d-flex align-items-center
+                                           justify-content-center me-3"
+                                    style="width: 42px; height: 42px;
+                                           font-weight: 700;">
+                                    ✓
+                                </div>
+                            {% elif current_step == step_number %}
+                                <div
+                                    class="rounded-circle bg-warning-subtle
+                                           text-warning-emphasis d-flex
+                                           align-items-center justify-content-center me-3"
+                                    style="width: 42px; height: 42px;
+                                           font-weight: 700;">
+                                    {{ step_number }}
+                                </div>
+                            {% else %}
+                                <div
+                                    class="rounded-circle bg-light
+                                           text-muted d-flex align-items-center
+                                           justify-content-center me-3"
+                                    style="width: 42px; height: 42px;
+                                           font-weight: 700;">
+                                    {{ step_number }}
+                                </div>
+                            {% endif %}
+
+                            <div>
+                                <div class="fw-semibold">
+                                    {{ step_name }}
+                                </div>
+
+                                <small class="text-muted">
+                                    {% if current_step > step_number %}
+                                        Completed
+                                    {% elif current_step == step_number %}
+                                        In progress
+                                    {% else %}
+                                        Waiting
+                                    {% endif %}
+                                </small>
+                            </div>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

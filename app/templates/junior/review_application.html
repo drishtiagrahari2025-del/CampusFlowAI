@@ -1,0 +1,1275 @@
+{% extends "base.html" %}
+
+{% block title %}
+Review Application | CampusFlow AI
+{% endblock %}
+
+{% block content %}
+
+<style>
+
+    .review-section {
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        margin-bottom: 22px;
+        overflow: hidden;
+        box-shadow: 0 5px 18px rgba(15, 23, 42, 0.06);
+    }
+
+    .review-section summary {
+        cursor: pointer;
+        list-style: none;
+        padding: 20px 24px;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #172033;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        background: #ffffff;
+    }
+
+    .review-section summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .review-section summary::after {
+        content: "▼";
+        font-size: 0.8rem;
+        transition: transform 0.2s ease;
+    }
+
+    .review-section[open] summary::after {
+        transform: rotate(180deg);
+    }
+
+    .review-section-body {
+        border-top: 1px solid #e5e7eb;
+        padding: 24px;
+    }
+
+    .verification-card {
+        height: 100%;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 16px;
+        background: white;
+    }
+
+    .verification-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+
+    .icon-success {
+        color: #166534;
+        background: #dcfce7;
+    }
+
+    .icon-warning {
+        color: #92400e;
+        background: #fef3c7;
+    }
+
+    .icon-danger {
+        color: #991b1b;
+        background: #fee2e2;
+    }
+
+    .document-box {
+        border: 1px solid #dfe3e8;
+        border-radius: 10px;
+        background: #f8fafc;
+        padding: 22px;
+        white-space: pre-wrap;
+        line-height: 1.7;
+    }
+
+    .ocr-box {
+        max-height: 450px;
+        overflow-y: auto;
+    }
+
+    .ai-box {
+        max-height: 600px;
+        overflow-y: auto;
+    }
+
+</style>
+
+
+<div class="container py-5">
+
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between
+                align-items-center gap-3 mb-4">
+
+        <div>
+
+            <h2 class="fw-bold mb-1">
+                Review Student Application
+            </h2>
+
+            <p class="text-muted mb-0">
+                Application #{{ application.id }}
+                · {{ application.student.name }}
+            </p>
+
+        </div>
+
+        <a
+            href="{{ url_for('junior.dashboard') }}"
+            class="btn btn-outline-dark">
+
+            ← Back to Dashboard
+
+        </a>
+
+    </div>
+
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+
+        {% if messages %}
+
+            {% for category, message in messages %}
+
+                <div class="alert alert-{{ category }}">
+                    {{ message }}
+                </div>
+
+            {% endfor %}
+
+        {% endif %}
+
+    {% endwith %}
+
+
+    <!-- Verification Dashboard -->
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-body p-4">
+
+            <div class="d-flex flex-wrap justify-content-between
+                        align-items-center gap-3 mb-4">
+
+                <div>
+
+                    <h4 class="fw-bold mb-1">
+                        Verification Overview
+                    </h4>
+
+                    <p class="text-muted mb-0">
+                        Current completion status for this application.
+                    </p>
+
+                </div>
+
+                <div class="text-end">
+
+                    <div class="fw-bold fs-4">
+                        {{ verification_percentage }}%
+                    </div>
+
+                    <small class="text-muted">
+                        Completed
+                    </small>
+
+                </div>
+
+            </div>
+
+            <div
+                class="progress mb-4"
+                style="height: 12px;">
+
+                <div
+                    class="progress-bar bg-success"
+                    role="progressbar"
+                    style="width: {{ verification_percentage }}%;"
+                    aria-valuenow="{{ verification_percentage }}"
+                    aria-valuemin="0"
+                    aria-valuemax="100">
+                </div>
+
+            </div>
+
+            <div class="row g-3">
+
+                <!-- Student profile -->
+                <div class="col-md-6 col-xl">
+
+                    <div class="verification-card">
+
+                        <div class="d-flex align-items-center gap-3">
+
+                            {% if student_profile_complete %}
+
+                                <div class="verification-icon icon-success">
+                                    ✓
+                                </div>
+
+                            {% else %}
+
+                                <div class="verification-icon icon-warning">
+                                    !
+                                </div>
+
+                            {% endif %}
+
+                            <div>
+
+                                <div class="fw-semibold">
+                                    Student Profile
+                                </div>
+
+                                <small class="text-muted">
+
+                                    {% if student_profile_complete %}
+                                        Available
+                                    {% else %}
+                                        Incomplete
+                                    {% endif %}
+
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- PDF -->
+                <div class="col-md-6 col-xl">
+
+                    <div class="verification-card">
+
+                        <div class="d-flex align-items-center gap-3">
+
+                            {% if pdf_uploaded %}
+
+                                <div class="verification-icon icon-success">
+                                    ✓
+                                </div>
+
+                            {% else %}
+
+                                <div class="verification-icon icon-danger">
+                                    ×
+                                </div>
+
+                            {% endif %}
+
+                            <div>
+
+                                <div class="fw-semibold">
+                                    Supporting PDF
+                                </div>
+
+                                <small class="text-muted">
+
+                                    {% if pdf_uploaded %}
+                                        Uploaded
+                                    {% else %}
+                                        Missing
+                                    {% endif %}
+
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- OCR -->
+                <div class="col-md-6 col-xl">
+
+                    <div class="verification-card">
+
+                        <div class="d-flex align-items-center gap-3">
+
+                            {% if ocr_completed %}
+
+                                <div class="verification-icon icon-success">
+                                    ✓
+                                </div>
+
+                            {% else %}
+
+                                <div class="verification-icon icon-warning">
+                                    …
+                                </div>
+
+                            {% endif %}
+
+                            <div>
+
+                                <div class="fw-semibold">
+                                    OCR Extraction
+                                </div>
+
+                                <small class="text-muted">
+
+                                    {% if ocr_completed %}
+                                        Completed
+                                    {% else %}
+                                        Pending
+                                    {% endif %}
+
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- AI -->
+                <div class="col-md-6 col-xl">
+
+                    <div class="verification-card">
+
+                        <div class="d-flex align-items-center gap-3">
+
+                            {% if ai_completed %}
+
+                                <div class="verification-icon icon-success">
+                                    ✓
+                                </div>
+
+                            {% else %}
+
+                                <div class="verification-icon icon-warning">
+                                    …
+                                </div>
+
+                            {% endif %}
+
+                            <div>
+
+                                <div class="fw-semibold">
+                                    AI Summary
+                                </div>
+
+                                <small class="text-muted">
+
+                                    {% if ai_completed %}
+                                        Generated
+                                    {% else %}
+                                        Pending
+                                    {% endif %}
+
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Review -->
+                <div class="col-md-6 col-xl">
+
+                    <div class="verification-card">
+
+                        <div class="d-flex align-items-center gap-3">
+
+                            {% if review_started %}
+
+                                <div class="verification-icon icon-success">
+                                    ✓
+                                </div>
+
+                            {% else %}
+
+                                <div class="verification-icon icon-warning">
+                                    …
+                                </div>
+
+                            {% endif %}
+
+                            <div>
+
+                                <div class="fw-semibold">
+                                    Officer Review
+                                </div>
+
+                                <small class="text-muted">
+
+                                    {% if review_started %}
+                                        Recorded
+                                    {% else %}
+                                        Pending
+                                    {% endif %}
+
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="row g-4">
+
+        <div class="col-lg-8">
+
+            <!-- Student information -->
+            <details class="review-section">
+
+                <summary>
+                    <span>👤 Student Information</span>
+
+                    {% if student_profile_complete %}
+                        <span class="badge bg-success">
+                            Available
+                        </span>
+                    {% else %}
+                        <span class="badge bg-warning text-dark">
+                            Incomplete
+                        </span>
+                    {% endif %}
+                </summary>
+
+                <div class="review-section-body">
+
+                    <div class="row g-4">
+
+                        <div class="col-md-6">
+
+                            <small class="text-muted d-block">
+                                Full Name
+                            </small>
+
+                            <div class="fw-semibold">
+                                {{ application.student.name }}
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <small class="text-muted d-block">
+                                Email
+                            </small>
+
+                            <div class="fw-semibold">
+                                {{ application.student.email }}
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <small class="text-muted d-block">
+                                Roll Number
+                            </small>
+
+                            <div class="fw-semibold">
+                                {{ application.student.roll_number or "Not provided" }}
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <small class="text-muted d-block">
+                                Registration Number
+                            </small>
+
+                            <div class="fw-semibold">
+                                {{ application.student.registration_number or "Not provided" }}
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <small class="text-muted d-block">
+                                Department
+                            </small>
+
+                            <div class="fw-semibold">
+                                {{ application.student.department or "Not provided" }}
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <small class="text-muted d-block">
+                                Program and Semester
+                            </small>
+
+                            <div class="fw-semibold">
+
+                                {{ application.student.program or "Not provided" }}
+
+                                {% if application.student.semester %}
+                                    · Semester {{ application.student.semester }}
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </details>
+
+
+            <!-- Original application -->
+            <details class="review-section" open>
+
+                <summary>
+                    <span>📄 Original Application</span>
+
+                    <span class="badge bg-success">
+                        Submitted
+                    </span>
+                </summary>
+
+                <div class="review-section-body">
+
+                    <div class="row g-4 mb-4">
+
+                        <div class="col-md-6">
+
+                            <small class="text-muted d-block">
+                                Application Title
+                            </small>
+
+                            <div class="fw-semibold">
+                                {{ application.title }}
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <small class="text-muted d-block">
+                                Application Type
+                            </small>
+
+                            <div class="fw-semibold">
+                                {{ application.application_type }}
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <small class="text-muted d-block">
+                                Submitted On
+                            </small>
+
+                            <div class="fw-semibold">
+
+                                {{ application.submitted_at.strftime(
+                                    "%d %B %Y, %I:%M %p"
+                                ) }}
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <small class="text-muted d-block">
+                                Current Stage
+                            </small>
+
+                            <div class="fw-semibold">
+                                {{ application.current_stage }}
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <h6 class="fw-bold">
+                        Student’s Written Application
+                    </h6>
+
+                    <div class="document-box mb-4">
+                        {{ application.description }}
+                    </div>
+
+                    {% if application.pdf_file %}
+
+                        <a
+                            href="{{ url_for(
+                                'junior.view_pdf',
+                                application_id=application.id
+                            ) }}"
+                            target="_blank"
+                            class="btn btn-warning fw-semibold">
+
+                            Open Supporting PDF
+
+                        </a>
+
+                    {% else %}
+
+                        <div class="alert alert-light border mb-0">
+                            No supporting PDF was uploaded.
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+            </details>
+
+
+            <!-- OCR -->
+            
+
+            <!-- AI summary -->
+            <details class="review-section" open>
+
+                <summary>
+
+                    <span>🤖 AI Application Summary</span>
+
+                    {% if ai_completed %}
+
+                        <span class="badge bg-success">
+                            Generated
+                        </span>
+
+                    {% else %}
+
+                        <span class="badge bg-warning text-dark">
+                            Pending
+                        </span>
+
+                    {% endif %}
+
+                </summary>
+
+                <div class="review-section-body">
+
+                    <div class="d-flex flex-wrap justify-content-between
+                                align-items-center gap-3 mb-4">
+
+                        <p class="text-muted mb-0">
+                            Concise analysis of the written application
+                            and supporting PDF.
+                        </p>
+
+                        <form
+                            method="POST"
+                            action="{{ url_for(
+                                'junior.generate_summary',
+                                application_id=application.id
+                            ) }}">
+                            
+
+                            <button
+                                type="submit"
+                                class="btn btn-warning fw-semibold"
+                                onclick="
+                                    this.disabled = true;
+                                    this.innerText = 'Generating...';
+                                    this.form.submit();
+                                ">
+
+                                {% if application.ai_summary %}
+                                    Regenerate Summary
+                                {% else %}
+                                    Generate Summary
+                                {% endif %}
+
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                    {% if application.ai_summary %}
+
+                        <div class="document-box ai-box">
+                            {{ application.ai_summary | safe  }}
+                        </div>
+
+                        <div class="alert alert-warning border mt-3 mb-0">
+
+                            This AI-generated summary is advisory only.
+                            Verify all information before taking action.
+
+                        </div>
+
+                    {% else %}
+
+                        <div class="text-center py-5 border rounded bg-light">
+
+                            <div class="fs-1 mb-2">
+                                🤖
+                            </div>
+
+                            <h5 class="fw-bold">
+                                No AI summary generated
+                            </h5>
+
+                            <p class="text-muted mb-0">
+                                Generate a concise comparison of the
+                                application and supporting PDF.
+                            </p>
+
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+            </details>
+
+
+            <!-- Review history -->
+            <details class="review-section">
+
+                <summary>
+
+                    <span>🕘 Review History</span>
+
+                    {% if application.reviews %}
+
+                        <span class="badge bg-success">
+                            {{ application.reviews|length }} review(s)
+                        </span>
+
+                    {% else %}
+
+                        <span class="badge bg-secondary">
+                            No reviews
+                        </span>
+
+                    {% endif %}
+
+                </summary>
+
+                <div class="review-section-body">
+
+                    {% if application.reviews %}
+
+                        {% for review in application.reviews %}
+
+                            <div class="border-start border-4
+                                        border-warning ps-3 mb-4">
+
+                                <div class="d-flex flex-wrap
+                                            justify-content-between gap-3 mb-2">
+
+                                    <div>
+
+                                        <h6 class="fw-bold mb-1">
+                                            {{ review.reviewer_role }}
+                                        </h6>
+
+                                        <small class="text-muted">
+                                            Reviewed by {{ review.reviewer.name }}
+                                        </small>
+
+                                    </div>
+
+                                    <div class="text-end">
+
+                                        {% if review.action == "Forwarded" %}
+
+                                            <span class="badge bg-success">
+                                                Forwarded
+                                            </span>
+
+                                        {% elif review.action == "Rejected" %}
+
+                                            <span class="badge bg-danger">
+                                                Rejected
+                                            </span>
+
+                                        {% else %}
+
+                                            <span class="badge bg-secondary">
+                                                {{ review.action }}
+                                            </span>
+
+                                        {% endif %}
+
+                                        <div class="small text-muted mt-1">
+
+                                            {{ review.created_at.strftime(
+                                                "%d %b %Y, %I:%M %p"
+                                            ) }}
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                                <div class="document-box">
+                                    {{ review.comment }}
+                                </div>
+
+                                {% if review.supporting_document %}
+
+                                    <a
+                                        href="{{ url_for(
+                                            'junior.view_review_document',
+                                            review_id=review.id
+                                        ) }}"
+                                        target="_blank"
+                                        class="btn btn-sm
+                                               btn-outline-warning mt-3">
+
+                                        Open Supporting Document
+
+                                    </a>
+
+                                {% endif %}
+
+                            </div>
+
+                        {% endfor %}
+
+                    {% else %}
+
+                        <div class="alert alert-light border mb-0">
+                            No officer review has been submitted.
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+            </details>
+
+
+            <!-- Junior Assistant review -->
+            <details class="review-section" open>
+
+                <summary>
+                    <span>✍️ Junior Assistant Review</span>
+
+                    <span class="badge bg-warning text-dark">
+                        Action Required
+                    </span>
+                </summary>
+
+                <div class="review-section-body">
+
+                    <form
+                        method="POST"
+                        enctype="multipart/form-data">
+                        <input
+    type="hidden"
+    name="csrf_token"
+    value="{{ csrf_token() }}">
+
+                        <div class="mb-4">
+
+                            <label
+                                for="comment"
+                                class="form-label fw-semibold">
+
+                                Review Comments
+
+                            </label>
+
+                            <textarea
+                                id="comment"
+                                name="comment"
+                                class="form-control"
+                                rows="7"
+                                placeholder="Enter verification notes, observations, missing information and recommendations..."
+                                required></textarea>
+
+                        </div>
+
+                        
+                        <div class="mb-4">
+                            <label
+                                for="student_message"
+                                class="form-label fw-semibold">
+                                Message to Student (required only for rejection)
+                            </label>
+
+                            <textarea
+                                id="student_message"
+                                name="student_message"
+                                class="form-control"
+                                rows="5"
+                                placeholder="Explain why the application is being rejected and what the student should do next."></textarea>
+
+                            <div class="form-text">
+                                This message is shown to the student only when
+                                you reject the application.
+                            </div>
+                        </div>
+
+<div class="mb-4">
+
+                            <label
+                                for="supporting_document"
+                                class="form-label fw-semibold">
+
+                                Supporting Document
+
+                            </label>
+
+                            <input
+                                id="supporting_document"
+                                type="file"
+                                name="supporting_document"
+                                class="form-control"
+                                accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+
+                            <div class="form-text">
+
+                                Optional. Upload a verification record,
+                                note, rule, PDF, Word document or image.
+
+                            </div>
+
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-3">
+
+                            <button
+                                type="submit"
+                                name="action"
+                                value="forward"
+                                class="btn btn-success px-4"
+                                onclick="return confirm(
+                                    'Forward this application to the Superintendent?'
+                                );">
+
+                                Forward to Superintendent
+
+                            </button>
+
+                            <button
+                                type="submit"
+                                name="action"
+                                value="reject"
+                                class="btn btn-danger px-4"
+                                onclick="return confirm(
+                                    'Reject this application?'
+                                );">
+
+                                Reject Application
+
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </details>
+
+        </div>
+
+
+        <!-- Right column -->
+        <div class="col-lg-4">
+
+            <!-- Current status -->
+            <div class="card border-0 shadow-sm mb-4">
+
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-4">
+                        Current Status
+                    </h5>
+
+                    <p class="text-muted mb-1">
+                        Status
+                    </p>
+
+                    {% if application.status == "Approved" %}
+
+                        <span class="badge bg-success fs-6 mb-4">
+                            Approved
+                        </span>
+
+                    {% elif application.status == "Rejected" %}
+
+                        <span class="badge bg-danger fs-6 mb-4">
+                            Rejected
+                        </span>
+
+                    {% else %}
+
+                        <span class="badge bg-warning
+                                     text-dark fs-6 mb-4">
+
+                            Pending
+
+                        </span>
+
+                    {% endif %}
+
+                    <p class="text-muted mb-1">
+                        Current Stage
+                    </p>
+
+                    <p class="fw-semibold mb-4">
+                        {{ application.current_stage }}
+                    </p>
+
+                    <p class="text-muted mb-1">
+                        Submitted
+                    </p>
+
+                    <p class="fw-semibold mb-0">
+
+                        {{ application.submitted_at.strftime(
+                            "%d %B %Y"
+                        ) }}
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- Workflow -->
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-4">
+                        Workflow Progress
+                    </h5>
+
+                    <div class="d-flex mb-4">
+
+                        <div class="verification-icon icon-success me-3">
+                            ✓
+                        </div>
+
+                        <div>
+
+                            <div class="fw-semibold">
+                                Student Submission
+                            </div>
+
+                            <small class="text-muted">
+                                Completed
+                            </small>
+
+                        </div>
+
+                    </div>
+
+                    <div class="d-flex mb-4">
+
+                        {% if application.current_stage == "Junior Assistant" %}
+
+                            <div class="verification-icon
+                                        icon-warning me-3">
+                                2
+                            </div>
+
+                        {% else %}
+
+                            <div class="verification-icon
+                                        icon-success me-3">
+                                ✓
+                            </div>
+
+                        {% endif %}
+
+                        <div>
+
+                            <div class="fw-semibold">
+                                Junior Assistant
+                            </div>
+
+                            <small class="text-muted">
+                                Document verification
+                            </small>
+
+                        </div>
+
+                    </div>
+
+                    <div class="d-flex mb-4">
+
+                        {% if application.current_stage == "Superintendent" %}
+
+                            <div class="verification-icon
+                                        icon-warning me-3">
+                                3
+                            </div>
+
+                        {% elif application.current_stage in [
+                            "Dean Academics",
+                            "Director",
+                            "Completed"
+                        ] %}
+
+                            <div class="verification-icon
+                                        icon-success me-3">
+                                ✓
+                            </div>
+
+                        {% else %}
+
+                            <div class="verification-icon
+                                        icon-warning me-3">
+                                3
+                            </div>
+
+                        {% endif %}
+
+                        <div>
+
+                            <div class="fw-semibold">
+                                Superintendent
+                            </div>
+
+                            <small class="text-muted">
+                                Administrative review
+                            </small>
+
+                        </div>
+
+                    </div>
+
+                    <div class="d-flex mb-4">
+
+                        {% if application.current_stage == "Dean Academics" %}
+
+                            <div class="verification-icon
+                                        icon-warning me-3">
+                                4
+                            </div>
+
+                        {% elif application.current_stage in [
+                            "Director",
+                            "Completed"
+                        ] %}
+
+                            <div class="verification-icon
+                                        icon-success me-3">
+                                ✓
+                            </div>
+
+                        {% else %}
+
+                            <div class="verification-icon
+                                        icon-warning me-3">
+                                4
+                            </div>
+
+                        {% endif %}
+
+                        <div>
+
+                            <div class="fw-semibold">
+                                Dean Academics
+                            </div>
+
+                            <small class="text-muted">
+                                Academic review
+                            </small>
+
+                        </div>
+
+                    </div>
+
+                    <div class="d-flex">
+
+                        {% if application.current_stage == "Director" %}
+
+                            <div class="verification-icon
+                                        icon-warning me-3">
+                                5
+                            </div>
+
+                        {% elif application.current_stage == "Completed" %}
+
+                            {% if application.status == "Approved" %}
+
+                                <div class="verification-icon
+                                            icon-success me-3">
+                                    ✓
+                                </div>
+
+                            {% else %}
+
+                                <div class="verification-icon
+                                            icon-danger me-3">
+                                    ×
+                                </div>
+
+                            {% endif %}
+
+                        {% else %}
+
+                            <div class="verification-icon
+                                        icon-warning me-3">
+                                5
+                            </div>
+
+                        {% endif %}
+
+                        <div>
+
+                            <div class="fw-semibold">
+                                Director
+                            </div>
+
+                            <small class="text-muted">
+                                Final decision
+                            </small>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

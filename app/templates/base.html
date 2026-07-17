@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}CampusFlow AI{% endblock %}</title>
+
+    <link
+        rel="preconnect"
+        href="https://fonts.googleapis.com">
+
+    <link
+        rel="preconnect"
+        href="https://fonts.gstatic.com"
+        crossorigin>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css"
+        rel="stylesheet">
+
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/style.css') }}">
+
+    {% block css %}{% endblock %}
+</head>
+
+<body>
+
+    {% if current_user.is_authenticated %}
+
+        <nav class="navbar navbar-expand-lg bg-white border-bottom shadow-sm">
+
+            <div class="container">
+
+                <a
+                    class="navbar-brand fw-bold"
+                    href="{{ url_for('main.home') }}">
+                    CampusFlow <span class="text-warning">AI</span>
+                </a>
+
+                <div class="ms-auto d-flex align-items-center gap-3">
+
+                    {% if current_user.role == "student" %}
+
+                        <div class="dropdown">
+
+                            <button
+                                class="btn btn-light position-relative"
+                                type="button"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                                title="Notifications">
+
+                                <i class="bi bi-bell fs-5"></i>
+
+                                {% if unread_count is defined and unread_count > 0 %}
+                                    <span
+                                        class="position-absolute top-0 start-100
+                                               translate-middle badge rounded-pill
+                                               bg-danger">
+                                        {{ unread_count }}
+                                    </span>
+                                {% endif %}
+
+                            </button>
+
+                            <div
+                                class="dropdown-menu dropdown-menu-end p-0 shadow"
+                                style="width: 360px; max-height: 430px; overflow-y: auto;">
+
+                                <div
+                                    class="d-flex justify-content-between
+                                           align-items-center px-3 py-3 border-bottom">
+
+                                    <span class="fw-bold">
+                                        Notifications
+                                    </span>
+
+                                    {% if unread_count is defined and unread_count > 0 %}
+                                        <form
+                                            method="POST"
+                                            action="{{ url_for(
+                                                'student.mark_all_notifications_read'
+                                            ) }}">
+
+                                            <button
+                                                type="submit"
+                                                class="btn btn-link btn-sm
+                                                       text-decoration-none p-0">
+                                                Mark all read
+                                            </button>
+                                        </form>
+                                    {% endif %}
+
+                                </div>
+
+                                {% if notifications is defined and notifications %}
+
+                                    {% for notification in notifications %}
+
+                                        <a
+                                            href="{% if notification.application_id %}
+                                                {{ url_for(
+                                                    'student.application_details',
+                                                    application_id=notification.application_id
+                                                ) }}
+                                            {% else %}
+                                                {{ url_for('student.dashboard') }}
+                                            {% endif %}"
+                                            class="dropdown-item text-wrap px-3 py-3
+                                                   {% if not notification.is_read %}
+                                                       bg-light
+                                                   {% endif %}">
+
+                                            <div class="d-flex gap-3">
+
+                                                <div>
+                                                    {% if notification.notification_type == "success" %}
+                                                        <i class="bi bi-check-circle-fill text-success"></i>
+                                                    {% elif notification.notification_type == "danger" %}
+                                                        <i class="bi bi-x-circle-fill text-danger"></i>
+                                                    {% else %}
+                                                        <i class="bi bi-info-circle-fill text-primary"></i>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div>
+                                                    <div class="fw-semibold">
+                                                        {{ notification.title }}
+                                                    </div>
+
+                                                    <div class="small text-muted">
+                                                        {{ notification.message | truncate(105) }}
+                                                    </div>
+
+                                                    <div class="small text-muted mt-1">
+                                                        {{ notification.created_at.strftime(
+                                                            "%d %b %Y, %I:%M %p"
+                                                        ) }}
+                                                    </div>
+                                                </div>
+
+                                            </div>
+
+                                        </a>
+
+                                    {% endfor %}
+
+                                {% else %}
+
+                                    <div class="text-center text-muted py-4">
+                                        No notifications yet.
+                                    </div>
+
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+                    {% endif %}
+
+                    <div class="d-flex align-items-center gap-2">
+
+    {% if current_user.profile_photo %}
+
+        <img
+            src="{{ url_for(
+                'static',
+                filename='uploads/profiles/' + current_user.profile_photo
+            ) }}"
+            alt="{{ current_user.name }}"
+            class="rounded-circle border"
+            style="
+                width: 42px;
+                height: 42px;
+                object-fit: cover;
+            ">
+
+    {% else %}
+
+        <div
+            class="rounded-circle bg-warning
+                   d-flex align-items-center
+                   justify-content-center fw-bold"
+            style="
+                width: 42px;
+                height: 42px;
+                font-size: 17px;
+            ">
+
+            {{ current_user.name[0] | upper }}
+
+        </div>
+
+    {% endif %}
+
+    <span class="small fw-semibold d-none d-md-inline">
+        {{ current_user.name }}
+    </span>
+
+</div>
+
+                    <a
+                        href="{{ url_for('auth.logout') }}"
+                        class="btn btn-outline-dark btn-sm">
+                        Logout
+                    </a>
+
+                </div>
+
+            </div>
+
+        </nav>
+
+    {% endif %}
+
+    {% block content %}{% endblock %}
+
+    <script
+        src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js">
+    </script>
+
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

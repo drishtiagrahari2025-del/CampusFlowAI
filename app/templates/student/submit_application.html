@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+{% block title %}
+Submit Application | CampusFlow AI
+{% endblock %}
+
+{% block content %}
+
+<div class="container py-5">
+
+    <div class="row justify-content-center">
+
+        <div class="col-xl-9 col-lg-10">
+
+            <div class="mb-4">
+
+                <h1 class="fw-bold mb-2">
+                    Submit New Application
+                </h1>
+
+                <p class="text-muted mb-0">
+                    Enter your application details and upload a supporting
+                    PDF if required.
+                </p>
+
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-4">
+
+                <div class="card-body p-4 p-lg-5">
+
+                    <form
+                        method="POST"
+                        action="{{ url_for('student.submit_application') }}"
+                        enctype="multipart/form-data"
+                    >
+
+                        <input
+                            type="hidden"
+                            name="csrf_token"
+                            value="{{ csrf_token() }}"
+                        >
+
+                        <!-- Application title -->
+
+                        <div class="mb-4">
+
+                            <label
+                                for="title"
+                                class="form-label fw-semibold"
+                            >
+                                Application Title
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <input
+                                type="text"
+                                class="form-control form-control-lg"
+                                id="title"
+                                name="title"
+                                placeholder="Example: Merit Scholarship Application"
+                                required
+                            >
+
+                        </div>
+
+                        <!-- Application type -->
+
+                        <div class="mb-4">
+
+                            <label
+                                for="application_type"
+                                class="form-label fw-semibold"
+                            >
+                                Application Type
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <select
+                                class="form-select form-select-lg"
+                                id="application_type"
+                                name="application_type"
+                                required
+                            >
+
+                                <option value="" selected disabled>
+                                    Select application type
+                                </option>
+
+                                <option value="Scholarship">
+                                    Scholarship
+                                </option>
+
+                                <option value="Attendance Shortage">
+                                    Attendance Shortage
+                                </option>
+
+                                <option value="Medical Leave">
+                                    Medical Leave
+                                </option>
+
+                                <option value="Fee Extension">
+                                    Fee Extension
+                                </option>
+
+                                <option value="Hostel Request">
+                                    Hostel Request
+                                </option>
+
+                                <option value="Academic Request">
+                                    Academic Request
+                                </option>
+
+                                <option value="Other">
+                                    Other
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <!-- Application description -->
+
+                        <div class="mb-4">
+
+                            <label
+                                for="description"
+                                class="form-label fw-semibold"
+                            >
+                                Application Description
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <textarea
+                                class="form-control"
+                                id="description"
+                                name="description"
+                                rows="14"
+                                placeholder="Write your complete application here..."
+                                required
+                            ></textarea>
+
+                            <div class="form-text">
+                                Clearly explain your request, supporting
+                                reasons and any relevant academic details.
+                            </div>
+
+                        </div>
+
+                        <!-- PDF upload -->
+
+                        <div class="mb-4">
+
+                            <label
+                                for="pdf_file"
+                                class="form-label fw-semibold"
+                            >
+                                Supporting PDF
+                            </label>
+
+                            <input
+                                type="file"
+                                class="form-control form-control-lg"
+                                id="pdf_file"
+                                name="pdf_file"
+                                accept=".pdf,application/pdf"
+                            >
+
+                            <div class="form-text">
+                                Only PDF files are accepted. Maximum file
+                                size: 10 MB.
+                            </div>
+
+                        </div>
+
+                        <!-- Information box -->
+
+                        <div
+                            class="alert alert-light border rounded-3 mb-4"
+                            role="alert"
+                        >
+
+                            <strong>Before submitting:</strong>
+
+                            <ul class="mb-0 mt-2">
+
+                                <li>
+                                    Check that the title and application type
+                                    are correct.
+                                </li>
+
+                                <li>
+                                    Make sure the application description is
+                                    complete.
+                                </li>
+
+                                <li>
+                                    Upload a readable PDF when supporting
+                                    evidence is required.
+                                </li>
+
+                            </ul>
+
+                        </div>
+
+                        <!-- Buttons -->
+
+                        <div
+                            class="d-flex flex-column flex-sm-row
+                                   justify-content-end gap-3"
+                        >
+
+                            <a
+                                href="{{ url_for('student.dashboard') }}"
+                                class="btn btn-outline-secondary btn-lg px-4"
+                            >
+                                Cancel
+                            </a>
+
+                            <button
+                                type="submit"
+                                class="btn btn-primary btn-lg px-4"
+                                id="submitApplicationButton"
+                            >
+                                Submit Application
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+    const applicationForm = document.querySelector("form");
+    const submitButton = document.getElementById(
+        "submitApplicationButton"
+    );
+
+    if (applicationForm && submitButton) {
+        applicationForm.addEventListener("submit", function () {
+            submitButton.disabled = true;
+            submitButton.innerText = "Submitting...";
+        });
+    }
+</script>
+
+{% endblock %}
